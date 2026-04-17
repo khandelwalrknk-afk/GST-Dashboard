@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GST Dashboard — Party Wise</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <h1>GST Dashboard</h1>
+    <p class="subtitle">Party-wise summary</p>
+  </header>
+
+  <section class="filters">
+    <div class="filter-group">
+      <label for="search">Search party</label>
+      <input type="text" id="search" placeholder="Party name or GSTIN" />
+    </div>
+    <div class="filter-group">
+      <label for="type">Party type</label>
+      <select id="type">
+        <option value="all">All</option>
+        <option value="customer">Customer</option>
+        <option value="supplier">Supplier</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="state">State</label>
+      <select id="state">
+        <option value="all">All</option>
+      </select>
+    </div>
+    <button id="reset" type="button">Reset</button>
+  </section>
+
+  <section class="kpis">
+    <div class="kpi"><span class="kpi-label">Parties</span><span class="kpi-value" id="kpi-parties">0</span></div>
+    <div class="kpi"><span class="kpi-label">Taxable value</span><span class="kpi-value" id="kpi-taxable">₹0</span></div>
+    <div class="kpi"><span class="kpi-label">Total tax</span><span class="kpi-value" id="kpi-tax">₹0</span></div>
+    <div class="kpi"><span class="kpi-label">CGST + SGST</span><span class="kpi-value" id="kpi-cgst-sgst">₹0</span></div>
+    <div class="kpi"><span class="kpi-label">IGST</span><span class="kpi-value" id="kpi-igst">₹0</span></div>
+  </section>
+
+  <section class="charts">
+    <div class="chart-card">
+      <h3>Top parties by total tax</h3>
+      <canvas id="chart-top-parties"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Tax split</h3>
+      <canvas id="chart-tax-split"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Customers vs suppliers</h3>
+      <canvas id="chart-type-split"></canvas>
+    </div>
+  </section>
+
+  <section class="table-section">
+    <h3>Party-wise details</h3>
+    <table id="party-table">
+      <thead>
+        <tr>
+          <th>Party</th>
+          <th>GSTIN</th>
+          <th>Type</th>
+          <th>State</th>
+          <th class="num">Taxable</th>
+          <th class="num">CGST</th>
+          <th class="num">SGST</th>
+          <th class="num">IGST</th>
+          <th class="num">Total tax</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <div id="drilldown" class="drilldown hidden">
+    <div class="drilldown-card">
+      <button class="close" id="drilldown-close" type="button">&times;</button>
+      <h3 id="drilldown-title">Party details</h3>
+      <div id="drilldown-body"></div>
+    </div>
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>
