@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GST Dashboard — Party Wise</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --sidebar-bg: #111827;
+      --sidebar-text: #d1d5db;
+      --sidebar-active: #2563eb;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 240px 1fr;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--sidebar-bg);
+      color: var(--sidebar-text);
+      padding: 20px 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand {
+      padding: 0 20px 20px;
+      border-bottom: 1px solid #1f2937;
+      margin-bottom: 12px;
+    }
+    .brand h1 { margin: 0; color: #fff; font-size: 18px; }
+    .brand p { margin: 4px 0 0; font-size: 12px; color: #9ca3af; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      cursor: pointer;
+      font-size: 14px;
+      border-left: 3px solid transparent;
+      user-select: none;
+    }
+    .nav-item:hover { background: #1f2937; color: #fff; }
+    .nav-item.active {
+      background: #1f2937;
+      color: #fff;
+      border-left-color: var(--sidebar-active);
+    }
+    .nav-icon { width: 18px; text-align: center; }
+
+    /* Main */
+    .main { padding: 0; }
+    .topbar {
+      padding: 16px 32px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .topbar h2 { margin: 0; font-size: 20px; }
+    .topbar .sub { color: var(--muted); font-size: 13px; }
+
+    .view { display: none; padding: 24px 32px; }
+    .view.active { display: block; }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: end;
+      margin-bottom: 20px;
+    }
+    .filter-group { display: flex; flex-direction: column; }
+    .filter-group label { font-size: 11px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .4px; }
+    .filter-group input, .filter-group select {
+      padding: 8px 10px; font-size: 14px;
+      border: 1px solid #d1d5db; border-radius: 6px;
+      min-width: 200px; background: #fff;
+    }
+    .btn {
+      padding: 9px 14px; font-size: 14px;
+      border: 1px solid #d1d5db; background: #fff;
+      border-radius: 6px; cursor: pointer;
+    }
+    .btn:hover { background: #f3f4f6; }
+    .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn.primary:hover { background: #1d4ed8; }
+
+    /* KPIs */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+    .kpi-value { font-size: 22px; font-weight: 600; margin-top: 6px; }
+    .kpi-hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Charts */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .charts-row.two { grid-template-columns: 1fr 1fr; }
+    .charts-row.one { grid-template-columns: 1fr; }
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      min-height: 320px;
+      display: flex;
+      flex-direction: column;
+    }
+    .chart-card h3 { margin: 0 0 12px; font-size: 14px; color: #374151; }
+    .chart-card canvas { flex: 1; max-height: 280px; }
+    @media (max-width: 1100px) {
+      .charts-row, .charts-row.two { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      body { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; }
+    }
+
+    /* Table */
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .table-card h3 {
+      margin: 0; padding: 14px 16px;
+      font-size: 14px; color: #374151;
+      border-bottom: 1px solid var(--border);
+      background: #f9fafb;
+    }
+    table.data {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13px;
+    }
+    table.data th, table.data td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    table.data th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      cursor: pointer;
+    }
+    table.data th:hover { background: #f3f4f6; }
+    table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    table.data tbody tr { cursor: pointer; }
+    table.data tbody tr:hover { background: #f9fafb; }
+    table.data tbody tr:last-child td { border-bottom: none; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: capitalize;
+    }
+    .badge.customer { background: #dbeafe; color: #1d4ed8; }
+    .badge.supplier { background: #fee2e2; color: #b91c1c; }
+
+    /* Drilldown modal */
+    .drilldown {
+      position: fixed; inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 50; padding: 20px;
+    }
+    .drilldown.hidden { display: none; }
+    .drilldown-card {
+      background: #fff; border-radius: 10px;
+      max-width: 620px; width: 100%;
+      padding: 24px; position: relative;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      max-height: 85vh; overflow: auto;
+    }
+    .drilldown-card h3 { margin: 0 0 16px; font-size: 18px; }
+    .drilldown-card .close {
+      position: absolute; top: 10px; right: 14px;
+      background: transparent; border: none;
+      font-size: 24px; cursor: pointer; color: var(--muted);
+    }
+    .drill-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .drill-grid .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+    .drill-grid .value { font-size: 14px; font-weight: 500; }
+    .drill-section-title {
+      font-size: 12px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .4px;
+      margin: 12px 0 8px;
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>GST Dashboard</h1>
+      <p>Party-wise view</p>
+    </div>
+    <nav id="nav">
+      <div class="nav-item active" data-view="overview"><span class="nav-icon">▦</span> Overview</div>
+      <div class="nav-item" data-view="parties"><span class="nav-icon">◉</span> Parties</div>
+      <div class="nav-item" data-view="sales"><span class="nav-icon">↗</span> Sales (Customers)</div>
+      <div class="nav-item" data-view="purchases"><span class="nav-icon">↘</span> Purchases (Suppliers)</div>
+      <div class="nav-item" data-view="state"><span class="nav-icon">◈</span> State-wise</div>
+      <div class="nav-item" data-view="tax"><span class="nav-icon">%</span> Tax analysis</div>
+      <div class="nav-item" data-view="reports"><span class="nav-icon">▤</span> Reports</div>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="page-title">Overview</h2>
+        <div class="sub" id="page-sub">Aggregated party-wise view of GST</div>
+      </div>
+      <div>
+        <button class="btn" id="global-reset">Reset filters</button>
+      </div>
+    </div>
+
+    <!-- OVERVIEW -->
+    <section class="view active" id="view-overview">
+      <div class="filters">
+        <div class="filter-group">
+          <label for="ov-search">Search party</label>
+          <input type="text" id="ov-search" placeholder="Party name or GSTIN" />
+        </div>
+        <div class="filter-group">
+          <label for="ov-type">Party type</label>
+          <select id="ov-type">
+            <option value="all">All</option>
+            <option value="customer">Customer</option>
+            <option value="supplier">Supplier</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="ov-state">State</label>
+          <select id="ov-state"><option value="all">All</option></select>
+        </div>
+      </div>
+
+      <div class="kpis" id="ov-kpis"></div>
+
+      <div class="charts-row">
+        <div class="chart-card">
+          <h3>Top parties by total tax</h3>
+          <canvas id="ov-chart-top"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Tax split</h3>
+          <canvas id="ov-chart-split"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Customers vs Suppliers</h3>
+          <canvas id="ov-chart-type"></canvas>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <h3>Party-wise details (click a row for details)</h3>
+        <table class="data" id="ov-table">
+          <thead><tr>
+            <th>Party</th><th>GSTIN</th><th>Type</th><th>State</th>
+            <th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">Total tax</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PARTIES -->
+    <section class="view" id="view-parties">
+      <div class="filters">
+        <div class="filter-group">
+          <label for="pt-search">Search party</label>
+          <input type="text" id="pt-search" placeholder="Party name or GSTIN" />
+        </div>
+        <div class="filter-group">
+          <label for="pt-type">Party type</label>
+          <select id="pt-type">
+            <option value="all">All</option>
+            <option value="customer">Customer</option>
+            <option value="supplier">Supplier</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="pt-state">State</label>
+          <select id="pt-state"><option value="all">All</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="pt-sort">Sort by</label>
+          <select id="pt-sort">
+            <option value="tax-desc">Total tax (high to low)</option>
+            <option value="tax-asc">Total tax (low to high)</option>
+            <option value="taxable-desc">Taxable value (high to low)</option>
+            <option value="name-asc">Party name (A-Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="kpis" id="pt-kpis"></div>
+
+      <div class="table-card">
+        <h3>All parties</h3>
+        <table class="data" id="pt-table">
+          <thead><tr>
+            <th>Party</th><th>GSTIN</th><th>Type</th><th>State</th>
+            <th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">Total tax</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SALES -->
+    <section class="view" id="view-sales">
+      <div class="kpis" id="sl-kpis"></div>
+      <div class="charts-row two">
+        <div class="chart-card">
+          <h3>Top customers by total tax</h3>
+          <canvas id="sl-chart-top"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Customer sales — state distribution</h3>
+          <canvas id="sl-chart-state"></canvas>
+        </div>
+      </div>
+      <div class="table-card">
+        <h3>Customer parties</h3>
+        <table class="data" id="sl-table">
+          <thead><tr>
+            <th>Customer</th><th>GSTIN</th><th>State</th>
+            <th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">Total tax</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PURCHASES -->
+    <section class="view" id="view-purchases">
+      <div class="kpis" id="pu-kpis"></div>
+      <div class="charts-row two">
+        <div class="chart-card">
+          <h3>Top suppliers by total tax</h3>
+          <canvas id="pu-chart-top"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Supplier purchases — state distribution</h3>
+          <canvas id="pu-chart-state"></canvas>
+        </div>
+      </div>
+      <div class="table-card">
+        <h3>Supplier parties</h3>
+        <table class="data" id="pu-table">
+          <thead><tr>
+            <th>Supplier</th><th>GSTIN</th><th>State</th>
+            <th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">Total tax</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- STATE-WISE -->
+    <section class="view" id="view-state">
+      <div class="charts-row two">
+        <div class="chart-card">
+          <h3>Total tax by state</h3>
+          <canvas id="st-chart-tax"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Taxable value by state</h3>
+          <canvas id="st-chart-taxable"></canvas>
+        </div>
+      </div>
+      <div class="table-card">
+        <h3>State-wise summary (click a row to see parties in that state)</h3>
+        <table class="data" id="st-table">
+          <thead><tr>
+            <th>State</th><th class="num">Parties</th>
+            <th class="num">Taxable</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">Total tax</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAX ANALYSIS -->
+    <section class="view" id="view-tax">
+      <div class="kpis" id="tx-kpis"></div>
+      <div class="charts-row">
+        <div class="chart-card">
+          <h3>CGST — top parties</h3>
+          <canvas id="tx-chart-cgst"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>SGST — top parties</h3>
+          <canvas id="tx-chart-sgst"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>IGST — top parties</h3>
+          <canvas id="tx-chart-igst"></canvas>
+        </div>
+      </div>
+      <div class="table-card">
+        <h3>Party-wise tax breakdown</h3>
+        <table class="data" id="tx-table">
+          <thead><tr>
+            <th>Party</th><th>Type</th><th>State</th>
+            <th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">Total tax</th><th class="num">Effective rate</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="view" id="view-reports">
+      <div class="filters">
+        <div class="filter-group">
+          <label for="rp-type">Report</label>
+          <select id="rp-type">
+            <option value="all">All parties summary</option>
+            <option value="customer">Customers only</option>
+            <option value="supplier">Suppliers only</option>
+            <option value="state">State-wise summary</option>
+          </select>
+        </div>
+        <button class="btn primary" id="rp-export">Download CSV</button>
+      </div>
+      <div class="table-card">
+        <h3 id="rp-title">All parties summary</h3>
+        <table class="data" id="rp-table">
+          <thead id="rp-thead"></thead>
+          <tbody id="rp-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="drilldown" class="drilldown hidden">
+    <div class="drilldown-card">
+      <button class="close" id="drilldown-close" type="button">&times;</button>
+      <h3 id="drilldown-title">Party details</h3>
+      <div id="drilldown-body"></div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // SAMPLE DATA — PARTY-WISE (each entry = one party, aggregated)
+    // Replace this array later with your real party-wise data.
+    // ============================================================
+    const PARTY_DATA = [
+      { party: "Acme Traders Pvt Ltd",    gstin: "27AACCA1234F1Z5", type: "customer", state: "Maharashtra",   taxable: 1850000, cgst: 166500, sgst: 166500, igst:      0 },
+      { party: "Bharat Steel Industries", gstin: "07AABCB5678G2H1", type: "supplier", state: "Delhi",         taxable: 3200000, cgst:      0, sgst:      0, igst: 576000 },
+      { party: "Chola Enterprises",       gstin: "33AAACC9012J3K9", type: "customer", state: "Tamil Nadu",    taxable:  980000, cgst:      0, sgst:      0, igst: 176400 },
+      { party: "Deccan Logistics",        gstin: "29AADCD3456L4M2", type: "supplier", state: "Karnataka",     taxable: 1420000, cgst:      0, sgst:      0, igst: 255600 },
+      { party: "Everest Textiles",        gstin: "27AAECE7890N5P8", type: "customer", state: "Maharashtra",   taxable: 2650000, cgst: 238500, sgst: 238500, igst:      0 },
+      { party: "Fortune Foods",           gstin: "24AAFCF2345Q6R3", type: "customer", state: "Gujarat",       taxable:  740000, cgst:      0, sgst:      0, igst: 133200 },
+      { party: "Ganges Pharma",           gstin: "19AAGCG6789S7T4", type: "supplier", state: "West Bengal",   taxable: 1980000, cgst:      0, sgst:      0, igst: 356400 },
+      { party: "Himalaya Retail",         gstin: "06AAHCH0123U8V5", type: "customer", state: "Haryana",       taxable:  560000, cgst:      0, sgst:      0, igst: 100800 },
+      { party: "Indus Motors",            gstin: "27AAICI4567W9X6", type: "supplier", state: "Maharashtra",   taxable: 4100000, cgst: 369000, sgst: 369000, igst:      0 },
+      { party: "Jaipur Jewels",           gstin: "08AAJCJ8901Y0Z7", type: "customer", state: "Rajasthan",     taxable: 1275000, cgst:      0, sgst:      0, igst: 229500 },
+      { party: "Konkan Chemicals",        gstin: "27AAKCK2345A1B4", type: "supplier", state: "Maharashtra",   taxable:  890000, cgst:  80100, sgst:  80100, igst:      0 },
+      { party: "Lucknow Agro",            gstin: "09AALCL6789C2D1", type: "customer", state: "Uttar Pradesh", taxable: 1560000, cgst:      0, sgst:      0, igst: 280800 },
+      { party: "Marine Exports",          gstin: "32AAMCM3456B2C7", type: "customer", state: "Kerala",        taxable:  680000, cgst:      0, sgst:      0, igst: 122400 },
+      { party: "Nagpur Auto Parts",       gstin: "27AANCN7890D3E4", type: "supplier", state: "Maharashtra",   taxable: 2340000, cgst: 210600, sgst: 210600, igst:      0 },
+      { party: "Odisha Minerals",         gstin: "21AAOCO1234F5G6", type: "supplier", state: "Odisha",        taxable: 1780000, cgst:      0, sgst:      0, igst: 320400 },
+    ];
+
+    // ============================================================
+    // Helpers
+    // ============================================================
+    const INR = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+    const NUM = new Intl.NumberFormat("en-IN");
+    const PCT = v => `${(v * 100).toFixed(1)}%`;
+    const totalTax = p => p.cgst + p.sgst + p.igst;
+    const charts = {};
+
+    function kpiTile(label, value, hint) {
+      return `<div class="kpi">
+        <div class="kpi-label">${label}</div>
+        <div class="kpi-value">${value}</div>
+        ${hint ? `<div class="kpi-hint">${hint}</div>` : ""}
+      </div>`;
+    }
+
+    function fillStateSelects(ids) {
+      const states = [...new Set(PARTY_DATA.map(p => p.state))].sort();
+      for (const id of ids) {
+        const sel = document.getElementById(id);
+        if (!sel) continue;
+        for (const s of states) {
+          const opt = document.createElement("option");
+          opt.value = s;
+          opt.textContent = s;
+          sel.appendChild(opt);
+        }
+      }
+    }
+
+    function typeBadge(t) {
+      return `<span class="badge ${t}">${t}</span>`;
+    }
+
+    function drawTable(tbody, rows, columns) {
+      tbody.innerHTML = "";
+      for (const r of rows) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = columns.map(c => c.render(r)).join("");
+        tr.addEventListener("click", () => {
+          const party = r.__party || r;
+          if (party && party.gstin) showParty(party);
+        });
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ============================================================
+    // Drilldown — party-wise details
+    // ============================================================
+    function showParty(p) {
+      document.getElementById("drilldown-title").textContent = p.party;
+      const rate = p.taxable ? (totalTax(p) / p.taxable) : 0;
+      document.getElementById("drilldown-body").innerHTML = `
+        <div class="drill-section-title">Identity</div>
+        <div class="drill-grid">
+          <div class="label">GSTIN</div><div class="value">${p.gstin}</div>
+          <div class="label">Party type</div><div class="value">${typeBadge(p.type)}</div>
+          <div class="label">State</div><div class="value">${p.state}</div>
+          <div class="label">Effective tax rate</div><div class="value">${PCT(rate)}</div>
+        </div>
+        <div class="drill-section-title">Values</div>
+        <div class="drill-grid">
+          <div class="label">Taxable value</div><div class="value">${INR.format(p.taxable)}</div>
+          <div class="label">Total tax</div><div class="value">${INR.format(totalTax(p))}</div>
+          <div class="label">CGST</div><div class="value">${INR.format(p.cgst)}</div>
+          <div class="label">SGST</div><div class="value">${INR.format(p.sgst)}</div>
+          <div class="label">IGST</div><div class="value">${INR.format(p.igst)}</div>
+          <div class="label">Invoice value (incl. tax)</div><div class="value">${INR.format(p.taxable + totalTax(p))}</div>
+        </div>
+      `;
+      document.getElementById("drilldown").classList.remove("hidden");
+    }
+
+    function showPartyList(title, parties) {
+      document.getElementById("drilldown-title").textContent = title;
+      const body = document.getElementById("drilldown-body");
+      if (!parties.length) { body.innerHTML = `<p>No parties.</p>`; }
+      else {
+        body.innerHTML = `
+          <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <thead><tr>
+              <th style="text-align:left;padding:6px;border-bottom:1px solid #e5e7eb">Party</th>
+              <th style="text-align:left;padding:6px;border-bottom:1px solid #e5e7eb">Type</th>
+              <th style="text-align:right;padding:6px;border-bottom:1px solid #e5e7eb">Total tax</th>
+            </tr></thead>
+            <tbody>
+              ${parties.map(p => `
+                <tr style="cursor:pointer" data-gstin="${p.gstin}">
+                  <td style="padding:6px;border-bottom:1px solid #f1f5f9">${p.party}</td>
+                  <td style="padding:6px;border-bottom:1px solid #f1f5f9">${typeBadge(p.type)}</td>
+                  <td style="padding:6px;border-bottom:1px solid #f1f5f9;text-align:right">${INR.format(totalTax(p))}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+        body.querySelectorAll("tr[data-gstin]").forEach(row => {
+          row.addEventListener("click", () => {
+            const p = PARTY_DATA.find(x => x.gstin === row.dataset.gstin);
+            if (p) showParty(p);
+          });
+        });
+      }
+      document.getElementById("drilldown").classList.remove("hidden");
+    }
+
+    // ============================================================
+    // OVERVIEW view
+    // ============================================================
+    const ovState = { search: "", type: "all", state: "all" };
+    function ovFiltered() {
+      const q = ovState.search.trim().toLowerCase();
+      return PARTY_DATA.filter(p => {
+        if (ovState.type !== "all" && p.type !== ovState.type) return false;
+        if (ovState.state !== "all" && p.state !== ovState.state) return false;
+        if (q && !p.party.toLowerCase().includes(q) && !p.gstin.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+    function renderOverview() {
+      const rows = ovFiltered();
+      const taxable = rows.reduce((a, p) => a + p.taxable, 0);
+      const cgst = rows.reduce((a, p) => a + p.cgst, 0);
+      const sgst = rows.reduce((a, p) => a + p.sgst, 0);
+      const igst = rows.reduce((a, p) => a + p.igst, 0);
+      document.getElementById("ov-kpis").innerHTML =
+        kpiTile("Parties", NUM.format(rows.length)) +
+        kpiTile("Taxable value", INR.format(taxable)) +
+        kpiTile("Total tax", INR.format(cgst + sgst + igst)) +
+        kpiTile("CGST + SGST", INR.format(cgst + sgst)) +
+        kpiTile("IGST", INR.format(igst));
+
+      // Top parties chart
+      const top = [...rows].sort((a, b) => totalTax(b) - totalTax(a)).slice(0, 8);
+      if (charts.ovTop) charts.ovTop.destroy();
+      charts.ovTop = new Chart(document.getElementById("ov-chart-top"), {
+        type: "bar",
+        data: { labels: top.map(p => p.party), datasets: [{ data: top.map(totalTax), backgroundColor: "#2563eb" }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => INR.format(c.parsed.y) } } },
+          scales: { y: { ticks: { callback: v => INR.format(v) } } },
+          onClick: (_, els) => { if (els.length) showParty(top[els[0].index]); },
+        },
+      });
+
+      // Tax split
+      if (charts.ovSplit) charts.ovSplit.destroy();
+      charts.ovSplit = new Chart(document.getElementById("ov-chart-split"), {
+        type: "doughnut",
+        data: { labels: ["CGST", "SGST", "IGST"], datasets: [{ data: [cgst, sgst, igst], backgroundColor: ["#10b981", "#6366f1", "#f59e0b"] }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { tooltip: { callbacks: { label: c => `${c.label}: ${INR.format(c.parsed)}` } } },
+          onClick: (_, els) => {
+            if (!els.length) return;
+            const key = ["cgst", "sgst", "igst"][els[0].index];
+            showPartyList(`Parties contributing to ${key.toUpperCase()}`, rows.filter(p => p[key] > 0).sort((a, b) => b[key] - a[key]));
+          },
+        },
+      });
+
+      // Type split
+      const byType = { customer: 0, supplier: 0 };
+      for (const p of rows) byType[p.type] += totalTax(p);
+      if (charts.ovType) charts.ovType.destroy();
+      charts.ovType = new Chart(document.getElementById("ov-chart-type"), {
+        type: "pie",
+        data: { labels: ["Customer", "Supplier"], datasets: [{ data: [byType.customer, byType.supplier], backgroundColor: ["#0ea5e9", "#ef4444"] }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { tooltip: { callbacks: { label: c => `${c.label}: ${INR.format(c.parsed)}` } } },
+          onClick: (_, els) => {
+            if (!els.length) return;
+            const type = els[0].index === 0 ? "customer" : "supplier";
+            showPartyList(`${type[0].toUpperCase() + type.slice(1)} parties`, rows.filter(p => p.type === type).sort((a, b) => totalTax(b) - totalTax(a)));
+          },
+        },
+      });
+
+      // Table
+      const sorted = [...rows].sort((a, b) => totalTax(b) - totalTax(a));
+      const tbody = document.querySelector("#ov-table tbody");
+      drawTable(tbody, sorted, [
+        { render: p => `<td>${p.party}</td>` },
+        { render: p => `<td>${p.gstin}</td>` },
+        { render: p => `<td>${typeBadge(p.type)}</td>` },
+        { render: p => `<td>${p.state}</td>` },
+        { render: p => `<td class="num">${INR.format(p.taxable)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.cgst)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.sgst)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.igst)}</td>` },
+        { render: p => `<td class="num">${INR.format(totalTax(p))}</td>` },
+      ]);
+    }
+
+    // ============================================================
+    // PARTIES view
+    // ============================================================
+    const ptState = { search: "", type: "all", state: "all", sort: "tax-desc" };
+    function renderParties() {
+      const q = ptState.search.trim().toLowerCase();
+      let rows = PARTY_DATA.filter(p => {
+        if (ptState.type !== "all" && p.type !== ptState.type) return false;
+        if (ptState.state !== "all" && p.state !== ptState.state) return false;
+        if (q && !p.party.toLowerCase().includes(q) && !p.gstin.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const sorters = {
+        "tax-desc": (a, b) => totalTax(b) - totalTax(a),
+        "tax-asc":  (a, b) => totalTax(a) - totalTax(b),
+        "taxable-desc": (a, b) => b.taxable - a.taxable,
+        "name-asc": (a, b) => a.party.localeCompare(b.party),
+      };
+      rows.sort(sorters[ptState.sort]);
+
+      const customers = rows.filter(p => p.type === "customer").length;
+      const suppliers = rows.filter(p => p.type === "supplier").length;
+      document.getElementById("pt-kpis").innerHTML =
+        kpiTile("Parties", NUM.format(rows.length)) +
+        kpiTile("Customers", NUM.format(customers)) +
+        kpiTile("Suppliers", NUM.format(suppliers)) +
+        kpiTile("States covered", NUM.format(new Set(rows.map(p => p.state)).size));
+
+      const tbody = document.querySelector("#pt-table tbody");
+      drawTable(tbody, rows, [
+        { render: p => `<td>${p.party}</td>` },
+        { render: p => `<td>${p.gstin}</td>` },
+        { render: p => `<td>${typeBadge(p.type)}</td>` },
+        { render: p => `<td>${p.state}</td>` },
+        { render: p => `<td class="num">${INR.format(p.taxable)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.cgst)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.sgst)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.igst)}</td>` },
+        { render: p => `<td class="num">${INR.format(totalTax(p))}</td>` },
+      ]);
+    }
+
+    // ============================================================
+    // SALES view (customers)
+    // ============================================================
+    function renderSales() {
+      const rows = PARTY_DATA.filter(p => p.type === "customer");
+      const taxable = rows.reduce((a, p) => a + p.taxable, 0);
+      const tax = rows.reduce((a, p) => a + totalTax(p), 0);
+      document.getElementById("sl-kpis").innerHTML =
+        kpiTile("Customers", NUM.format(rows.length)) +
+        kpiTile("Sales taxable", INR.format(taxable)) +
+        kpiTile("Output tax", INR.format(tax)) +
+        kpiTile("Avg. tax / customer", INR.format(rows.length ? Math.round(tax / rows.length) : 0));
+
+      const top = [...rows].sort((a, b) => totalTax(b) - totalTax(a)).slice(0, 8);
+      if (charts.slTop) charts.slTop.destroy();
+      charts.slTop = new Chart(document.getElementById("sl-chart-top"), {
+        type: "bar",
+        data: { labels: top.map(p => p.party), datasets: [{ data: top.map(totalTax), backgroundColor: "#0ea5e9" }] },
+        options: {
+          indexAxis: "y",
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => INR.format(c.parsed.x) } } },
+          scales: { x: { ticks: { callback: v => INR.format(v) } } },
+          onClick: (_, els) => { if (els.length) showParty(top[els[0].index]); },
+        },
+      });
+
+      const byState = {};
+      for (const p of rows) byState[p.state] = (byState[p.state] || 0) + totalTax(p);
+      const stateLabels = Object.keys(byState);
+      if (charts.slState) charts.slState.destroy();
+      charts.slState = new Chart(document.getElementById("sl-chart-state"), {
+        type: "polarArea",
+        data: { labels: stateLabels, datasets: [{ data: stateLabels.map(s => byState[s]) }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { tooltip: { callbacks: { label: c => `${c.label}: ${INR.format(c.parsed.r ?? c.parsed)}` } } },
+          onClick: (_, els) => {
+            if (!els.length) return;
+            const st = stateLabels[els[0].index];
+            showPartyList(`Customers in ${st}`, rows.filter(p => p.state === st).sort((a, b) => totalTax(b) - totalTax(a)));
+          },
+        },
+      });
+
+      const tbody = document.querySelector("#sl-table tbody");
+      drawTable(tbody, [...rows].sort((a, b) => totalTax(b) - totalTax(a)), [
+        { render: p => `<td>${p.party}</td>` },
+        { render: p => `<td>${p.gstin}</td>` },
+        { render: p => `<td>${p.state}</td>` },
+        { render: p => `<td class="num">${INR.format(p.taxable)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.cgst)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.sgst)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.igst)}</td>` },
+        { render: p => `<td class="num">${INR.format(totalTax(p))}</td>` },
+      ]);
+    }
+
+    // ============================================================
+    // PURCHASES view (suppliers)
+    // ============================================================
+    function renderPurchases() {
+      const rows = PARTY_DATA.filter(p => p.type === "supplier");
+      const taxable = rows.reduce((a, p) => a + p.taxable, 0);
+      const tax = rows.reduce((a, p) => a + totalTax(p), 0);
+      document.getElementById("pu-kpis").innerHTML =
+        kpiTile("Suppliers", NUM.format(rows.length)) +
+        kpiTile("Purchases taxable", INR.format(taxable)) +
+        kpiTile("Input tax (ITC)", INR.format(tax)) +
+        kpiTile("Avg. tax / supplier", INR.format(rows.length ? Math.round(tax / rows.length) : 0));
+
+      const top = [...rows].sort((a, b) => totalTax(b) - totalTax(a)).slice(0, 8);
+      if (charts.puTop) charts.puTop.destroy();
+      charts.puTop = new Chart(document.getElementById("pu-chart-top"), {
+        type: "bar",
+        data: { labels: top.map(p => p.party), datasets: [{ data: top.map(totalTax), backgroundColor: "#ef4444" }] },
+        options: {
+          indexAxis: "y",
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => INR.format(c.parsed.x) } } },
+          scales: { x: { ticks: { callback: v => INR.format(v) } } },
+          onClick: (_, els) => { if (els.length) showParty(top[els[0].index]); },
+        },
+      });
+
+      const byState = {};
+      for (const p of rows) byState[p.state] = (byState[p.state] || 0) + totalTax(p);
+      const stateLabels = Object.keys(byState);
+      if (charts.puState) charts.puState.destroy();
+      charts.puState = new Chart(document.getElementById("pu-chart-state"), {
+        type: "polarArea",
+        data: { labels: stateLabels, datasets: [{ data: stateLabels.map(s => byState[s]) }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { tooltip: { callbacks: { label: c => `${c.label}: ${INR.format(c.parsed.r ?? c.parsed)}` } } },
+          onClick: (_, els) => {
+            if (!els.length) return;
+            const st = stateLabels[els[0].index];
+            showPartyList(`Suppliers in ${st}`, rows.filter(p => p.state === st).sort((a, b) => totalTax(b) - totalTax(a)));
+          },
+        },
+      });
+
+      const tbody = document.querySelector("#pu-table tbody");
+      drawTable(tbody, [...rows].sort((a, b) => totalTax(b) - totalTax(a)), [
+        { render: p => `<td>${p.party}</td>` },
+        { render: p => `<td>${p.gstin}</td>` },
+        { render: p => `<td>${p.state}</td>` },
+        { render: p => `<td class="num">${INR.format(p.taxable)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.cgst)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.sgst)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.igst)}</td>` },
+        { render: p => `<td class="num">${INR.format(totalTax(p))}</td>` },
+      ]);
+    }
+
+    // ============================================================
+    // STATE-WISE view
+    // ============================================================
+    function renderState() {
+      const agg = {};
+      for (const p of PARTY_DATA) {
+        const a = agg[p.state] ||= { state: p.state, parties: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0 };
+        a.parties += 1; a.taxable += p.taxable;
+        a.cgst += p.cgst; a.sgst += p.sgst; a.igst += p.igst;
+      }
+      const list = Object.values(agg).sort((a, b) => (b.cgst + b.sgst + b.igst) - (a.cgst + a.sgst + a.igst));
+
+      if (charts.stTax) charts.stTax.destroy();
+      charts.stTax = new Chart(document.getElementById("st-chart-tax"), {
+        type: "bar",
+        data: { labels: list.map(x => x.state), datasets: [
+          { label: "CGST", data: list.map(x => x.cgst), backgroundColor: "#10b981" },
+          { label: "SGST", data: list.map(x => x.sgst), backgroundColor: "#6366f1" },
+          { label: "IGST", data: list.map(x => x.igst), backgroundColor: "#f59e0b" },
+        ]},
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${INR.format(c.parsed.y)}` } } },
+          scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: v => INR.format(v) } } },
+          onClick: (_, els) => {
+            if (!els.length) return;
+            const st = list[els[0].index].state;
+            showPartyList(`Parties in ${st}`, PARTY_DATA.filter(p => p.state === st).sort((a, b) => totalTax(b) - totalTax(a)));
+          },
+        },
+      });
+
+      if (charts.stTaxable) charts.stTaxable.destroy();
+      charts.stTaxable = new Chart(document.getElementById("st-chart-taxable"), {
+        type: "bar",
+        data: { labels: list.map(x => x.state), datasets: [{ data: list.map(x => x.taxable), backgroundColor: "#2563eb" }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => INR.format(c.parsed.y) } } },
+          scales: { y: { ticks: { callback: v => INR.format(v) } } },
+          onClick: (_, els) => {
+            if (!els.length) return;
+            const st = list[els[0].index].state;
+            showPartyList(`Parties in ${st}`, PARTY_DATA.filter(p => p.state === st).sort((a, b) => totalTax(b) - totalTax(a)));
+          },
+        },
+      });
+
+      const tbody = document.querySelector("#st-table tbody");
+      tbody.innerHTML = "";
+      for (const s of list) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${s.state}</td>
+          <td class="num">${NUM.format(s.parties)}</td>
+          <td class="num">${INR.format(s.taxable)}</td>
+          <td class="num">${INR.format(s.cgst)}</td>
+          <td class="num">${INR.format(s.sgst)}</td>
+          <td class="num">${INR.format(s.igst)}</td>
+          <td class="num">${INR.format(s.cgst + s.sgst + s.igst)}</td>
+        `;
+        tr.addEventListener("click", () =>
+          showPartyList(`Parties in ${s.state}`, PARTY_DATA.filter(p => p.state === s.state).sort((a, b) => totalTax(b) - totalTax(a)))
+        );
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ============================================================
+    // TAX ANALYSIS view
+    // ============================================================
+    function renderTax() {
+      const cgstTotal = PARTY_DATA.reduce((a, p) => a + p.cgst, 0);
+      const sgstTotal = PARTY_DATA.reduce((a, p) => a + p.sgst, 0);
+      const igstTotal = PARTY_DATA.reduce((a, p) => a + p.igst, 0);
+      const taxableTotal = PARTY_DATA.reduce((a, p) => a + p.taxable, 0);
+      const totalTaxAmt = cgstTotal + sgstTotal + igstTotal;
+      document.getElementById("tx-kpis").innerHTML =
+        kpiTile("Total tax", INR.format(totalTaxAmt)) +
+        kpiTile("CGST", INR.format(cgstTotal), taxableTotal ? PCT(cgstTotal / taxableTotal) : "") +
+        kpiTile("SGST", INR.format(sgstTotal), taxableTotal ? PCT(sgstTotal / taxableTotal) : "") +
+        kpiTile("IGST", INR.format(igstTotal), taxableTotal ? PCT(igstTotal / taxableTotal) : "") +
+        kpiTile("Effective rate", taxableTotal ? PCT(totalTaxAmt / taxableTotal) : "-");
+
+      const buildBar = (key, canvasId, chartKey, color) => {
+        const top = [...PARTY_DATA].filter(p => p[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 6);
+        if (charts[chartKey]) charts[chartKey].destroy();
+        charts[chartKey] = new Chart(document.getElementById(canvasId), {
+          type: "bar",
+          data: { labels: top.map(p => p.party), datasets: [{ data: top.map(p => p[key]), backgroundColor: color }] },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => INR.format(c.parsed.y) } } },
+            scales: { y: { ticks: { callback: v => INR.format(v) } } },
+            onClick: (_, els) => { if (els.length) showParty(top[els[0].index]); },
+          },
+        });
+      };
+      buildBar("cgst", "tx-chart-cgst", "txCgst", "#10b981");
+      buildBar("sgst", "tx-chart-sgst", "txSgst", "#6366f1");
+      buildBar("igst", "tx-chart-igst", "txIgst", "#f59e0b");
+
+      const rows = [...PARTY_DATA].sort((a, b) => totalTax(b) - totalTax(a));
+      const tbody = document.querySelector("#tx-table tbody");
+      drawTable(tbody, rows, [
+        { render: p => `<td>${p.party}</td>` },
+        { render: p => `<td>${typeBadge(p.type)}</td>` },
+        { render: p => `<td>${p.state}</td>` },
+        { render: p => `<td class="num">${INR.format(p.cgst)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.sgst)}</td>` },
+        { render: p => `<td class="num">${INR.format(p.igst)}</td>` },
+        { render: p => `<td class="num">${INR.format(totalTax(p))}</td>` },
+        { render: p => `<td class="num">${p.taxable ? PCT(totalTax(p) / p.taxable) : "-"}</td>` },
+      ]);
+    }
+
+    // ============================================================
+    // REPORTS view
+    // ============================================================
+    function renderReports() {
+      const kind = document.getElementById("rp-type").value;
+      const title = document.getElementById("rp-title");
+      const thead = document.getElementById("rp-thead");
+      const tbody = document.getElementById("rp-tbody");
+
+      let headers, rows, csvRows;
+      if (kind === "state") {
+        title.textContent = "State-wise summary";
+        headers = ["State", "Parties", "Taxable", "CGST", "SGST", "IGST", "Total tax"];
+        const agg = {};
+        for (const p of PARTY_DATA) {
+          const a = agg[p.state] ||= { state: p.state, parties: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0 };
+          a.parties += 1; a.taxable += p.taxable;
+          a.cgst += p.cgst; a.sgst += p.sgst; a.igst += p.igst;
+        }
+        rows = Object.values(agg).sort((a, b) => (b.cgst + b.sgst + b.igst) - (a.cgst + a.sgst + a.igst));
+        csvRows = rows.map(s => [s.state, s.parties, s.taxable, s.cgst, s.sgst, s.igst, s.cgst + s.sgst + s.igst]);
+        tbody.innerHTML = rows.map(s => `
+          <tr>
+            <td>${s.state}</td>
+            <td class="num">${NUM.format(s.parties)}</td>
+            <td class="num">${INR.format(s.taxable)}</td>
+            <td class="num">${INR.format(s.cgst)}</td>
+            <td class="num">${INR.format(s.sgst)}</td>
+            <td class="num">${INR.format(s.igst)}</td>
+            <td class="num">${INR.format(s.cgst + s.sgst + s.igst)}</td>
+          </tr>
+        `).join("");
+      } else {
+        const label = kind === "customer" ? "Customers summary" : kind === "supplier" ? "Suppliers summary" : "All parties summary";
+        title.textContent = label;
+        headers = ["Party", "GSTIN", "Type", "State", "Taxable", "CGST", "SGST", "IGST", "Total tax"];
+        rows = PARTY_DATA.filter(p => kind === "all" || p.type === kind).sort((a, b) => totalTax(b) - totalTax(a));
+        csvRows = rows.map(p => [p.party, p.gstin, p.type, p.state, p.taxable, p.cgst, p.sgst, p.igst, totalTax(p)]);
+        tbody.innerHTML = rows.map(p => `
+          <tr data-gstin="${p.gstin}">
+            <td>${p.party}</td>
+            <td>${p.gstin}</td>
+            <td>${typeBadge(p.type)}</td>
+            <td>${p.state}</td>
+            <td class="num">${INR.format(p.taxable)}</td>
+            <td class="num">${INR.format(p.cgst)}</td>
+            <td class="num">${INR.format(p.sgst)}</td>
+            <td class="num">${INR.format(p.igst)}</td>
+            <td class="num">${INR.format(totalTax(p))}</td>
+          </tr>
+        `).join("");
+        tbody.querySelectorAll("tr[data-gstin]").forEach(row => {
+          row.addEventListener("click", () => {
+            const p = PARTY_DATA.find(x => x.gstin === row.dataset.gstin);
+            if (p) showParty(p);
+          });
+        });
+      }
+      thead.innerHTML = `<tr>${headers.map((h, i) => `<th class="${i >= headers.length - 5 || h === "Parties" ? "num" : ""}">${h}</th>`).join("")}</tr>`;
+
+      // CSV export
+      document.getElementById("rp-export").onclick = () => {
+        const csv = [headers, ...csvRows]
+          .map(r => r.map(v => {
+            const s = String(v ?? "");
+            return /[,"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+          }).join(","))
+          .join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = `gst-partywise-${kind}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+    }
+
+    // ============================================================
+    // Navigation
+    // ============================================================
+    const VIEW_META = {
+      overview:  { title: "Overview",           sub: "Aggregated party-wise view of GST" },
+      parties:   { title: "Parties",            sub: "Every party with its GST totals" },
+      sales:     { title: "Sales (Customers)",  sub: "Party-wise output tax from customers" },
+      purchases: { title: "Purchases (Suppliers)", sub: "Party-wise input tax from suppliers" },
+      state:     { title: "State-wise",         sub: "Party-wise totals grouped by state" },
+      tax:       { title: "Tax analysis",       sub: "CGST / SGST / IGST breakdown by party" },
+      reports:   { title: "Reports",            sub: "Party-wise summary reports & CSV export" },
+    };
+
+    function switchView(name) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(`view-${name}`).classList.add("active");
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.view === name));
+      document.getElementById("page-title").textContent = VIEW_META[name].title;
+      document.getElementById("page-sub").textContent = VIEW_META[name].sub;
+      const renderers = {
+        overview: renderOverview, parties: renderParties, sales: renderSales,
+        purchases: renderPurchases, state: renderState, tax: renderTax, reports: renderReports,
+      };
+      renderers[name]();
+    }
+
+    // ============================================================
+    // Wire events
+    // ============================================================
+    function wire() {
+      document.querySelectorAll(".nav-item").forEach(n =>
+        n.addEventListener("click", () => switchView(n.dataset.view))
+      );
+
+      // Overview filters
+      document.getElementById("ov-search").addEventListener("input", e => { ovState.search = e.target.value; renderOverview(); });
+      document.getElementById("ov-type").addEventListener("change", e => { ovState.type = e.target.value; renderOverview(); });
+      document.getElementById("ov-state").addEventListener("change", e => { ovState.state = e.target.value; renderOverview(); });
+
+      // Parties filters
+      document.getElementById("pt-search").addEventListener("input", e => { ptState.search = e.target.value; renderParties(); });
+      document.getElementById("pt-type").addEventListener("change", e => { ptState.type = e.target.value; renderParties(); });
+      document.getElementById("pt-state").addEventListener("change", e => { ptState.state = e.target.value; renderParties(); });
+      document.getElementById("pt-sort").addEventListener("change", e => { ptState.sort = e.target.value; renderParties(); });
+
+      // Reports
+      document.getElementById("rp-type").addEventListener("change", renderReports);
+
+      // Global reset
+      document.getElementById("global-reset").addEventListener("click", () => {
+        ovState.search = ""; ovState.type = "all"; ovState.state = "all";
+        ptState.search = ""; ptState.type = "all"; ptState.state = "all"; ptState.sort = "tax-desc";
+        for (const id of ["ov-search", "pt-search"]) document.getElementById(id).value = "";
+        for (const id of ["ov-type", "ov-state", "pt-type", "pt-state"]) document.getElementById(id).value = "all";
+        document.getElementById("pt-sort").value = "tax-desc";
+        const active = document.querySelector(".nav-item.active");
+        if (active) switchView(active.dataset.view);
+      });
+
+      // Drilldown close
+      document.getElementById("drilldown-close").addEventListener("click", () =>
+        document.getElementById("drilldown").classList.add("hidden")
+      );
+      document.getElementById("drilldown").addEventListener("click", e => {
+        if (e.target.id === "drilldown") e.currentTarget.classList.add("hidden");
+      });
+    }
+
+    // ============================================================
+    // Init
+    // ============================================================
+    fillStateSelects(["ov-state", "pt-state"]);
+    wire();
+    switchView("overview");
+  </script>
+</body>
+</html>
